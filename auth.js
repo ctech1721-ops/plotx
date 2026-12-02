@@ -1,4 +1,4 @@
-/* Plot X Realty: mandatory Get in Touch account flow.
+/* PLOTX Realty: Get in Touch account flow.
    Show the form as soon as the site opens for visitors without an account.
    The server stores contact details in SiteUser for the admin Users tab;
    localStorage keeps the same browser signed into its account until Log out. */
@@ -10,38 +10,6 @@
   const baseGoTo = window.goTo;
 
 
-  // Villa promotion popup: shown after Get in Touch succeeds and on every reload for a saved user.
-  document.body.insertAdjacentHTML('beforeend', `
-    <div id="villaPromoModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="villaPromoTitle">
-      <div class="villa-promo-card">
-        <button type="button" id="villaPromoClose" class="villa-promo-close" aria-label="Close promotion">×</button>
-        <img class="villa-promo-image" src="assets/home-banner.jpg" alt="3BHK duplex villas in a gated community">
-        <div class="villa-promo-copy">
-          <p class="villa-promo-kicker">PLOT X REALTY</p>
-          <h3 id="villaPromoTitle">Upgrade Your Family’s Lifestyle</h3>
-          <p class="villa-promo-feature">3BHK DUPLEX VILLAS</p>
-          <p class="villa-promo-feature">GATED COMMUNITY</p>
-          <div class="villa-promo-actions">
-            <button type="button" id="villaPromoEnquiry" class="gold-btn">Enquiry</button>
-            <a class="outline-btn" href="tel:+919710918099">Call</a>
-          </div>
-        </div>
-      </div>
-    </div>`);
-
-  function showVillaPromo() {
-    const modal = $('villaPromoModal');
-    if (modal) modal.classList.remove('hidden');
-  }
-  function closeVillaPromo() {
-    const modal = $('villaPromoModal');
-    if (modal) modal.classList.add('hidden');
-  }
-  $('villaPromoClose').addEventListener('click', closeVillaPromo);
-  $('villaPromoModal').addEventListener('click', event => { if (event.target.id === 'villaPromoModal') closeVillaPromo(); });
-  $('villaPromoEnquiry').addEventListener('click', () => { closeVillaPromo(); if (typeof window.openEnquiry === 'function') window.openEnquiry(''); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeVillaPromo(); });
-
   function currentUser() {
     try { return JSON.parse(localStorage.getItem(PROFILE) || 'null'); }
     catch (_) { return null; }
@@ -50,7 +18,7 @@
   document.body.insertAdjacentHTML('beforeend', `
     <div id="getInTouchModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="getInTouchTitle">
       <div class="modal-card get-in-touch-card">
-        <span class="pill">PLOT X REALTY</span>
+        <span class="pill">PLOTX Realty</span>
         <h3 id="getInTouchTitle">Get in Touch</h3>
         <p class="modal-sub">Share your details and our team can help you find the right property.</p>
         <form id="getInTouchForm" novalidate>
@@ -58,8 +26,6 @@
           <input id="gtName" name="name" type="text" placeholder="Your full name" autocomplete="name" maxlength="255" required>
           <label for="gtPhone">Phone number *</label>
           <input id="gtPhone" name="phone" type="tel" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel-national" maxlength="14" required>
-          <label for="gtEmail">Email <span class="optional-label">(optional)</span></label>
-          <input id="gtEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="255">
           <button type="submit" id="getInTouchSubmit" class="gold-btn wide">Submit</button>
           <p id="getInTouchError" class="login-error" role="status" aria-live="polite"></p>
         </form>
@@ -75,7 +41,7 @@
       $('acName').textContent = 'Hi, ' + ((user.name || 'there').trim().split(/\s+/)[0]);
       $('acNameRow').textContent = user.name || '—';
       $('acPhone').textContent = user.phone ? (String(user.phone).startsWith('+') ? user.phone : '+91 ' + user.phone) : '—';
-      $('acEmail').textContent = user.email || '—';
+      $('acEmail').textContent = '—';
       const created = user.created || user.created_at;
       $('acSince').textContent = created ? new Date(created).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
     } else {
@@ -96,7 +62,6 @@
     if (user) {
       $('gtName').value = user.name || '';
       $('gtPhone').value = user.phone || '';
-      $('gtEmail').value = user.email || '';
     }
     setTimeout(() => $('gtName').focus(), 30);
   }
@@ -130,14 +95,12 @@
     event.preventDefault();
     const name = $('gtName').value.trim();
     const phone = $('gtPhone').value.trim();
-    const email = $('gtEmail').value.trim().toLowerCase();
     const button = $('getInTouchSubmit');
     const error = $('getInTouchError');
     error.textContent = '';
     if (!name) { error.textContent = 'Please enter your name.'; $('gtName').focus(); return; }
     const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
     if (!/^[6-9]\d{9}$/.test(digits)) { error.textContent = 'Enter a valid 10-digit Indian mobile number.'; $('gtPhone').focus(); return; }
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { error.textContent = 'Enter a valid email address or leave it blank.'; $('gtEmail').focus(); return; }
 
     button.disabled = true;
     const oldLabel = button.textContent;
@@ -146,20 +109,20 @@
       const response = await fetch(`${API_BASE}/api/users/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone: digits, email }),
+        body: JSON.stringify({ name, phone: digits }),
         signal: AbortSignal.timeout(20000)
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Could not save your details. Please try again.');
       if (data.token) localStorage.setItem(TOKEN, data.token);
-      localStorage.setItem(PROFILE, JSON.stringify(data.user || { name, phone: digits, email, created: new Date().toISOString() }));
+      localStorage.setItem(PROFILE, JSON.stringify(data.user || { name, phone: digits, created: new Date().toISOString() }));
       refreshAccountUI();
       error.className = 'contact-success';
       error.textContent = 'Thank you! Your account is ready.';
       button.textContent = 'Saved';
       setTimeout(() => {
         $('getInTouchModal').classList.add('hidden');
-        showVillaPromo();
+        if (typeof baseGoTo === 'function') baseGoTo('home');
         error.className = 'login-error';
         error.textContent = '';
         button.disabled = false;
@@ -178,6 +141,9 @@
     localStorage.removeItem(PROFILE);
     refreshAccountUI();
     if (typeof baseGoTo === 'function') baseGoTo('home');
+    // Immediately require Get in Touch again after logout; keep this separate
+    // from the property's existing enquiry form.
+    openForm();
   });
 
   const baseOpenEnquiry = window.openEnquiry;
@@ -199,7 +165,5 @@
     window.setTimeout(() => {
       if (!currentUser()) openForm();
     }, 250);
-  } else {
-    window.setTimeout(showVillaPromo, 350);
   }
 })();

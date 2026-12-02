@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Plot X Realty - premium plots, villas, commercial and industrial properties in Chennai. From Plot to Perfection.">
+<meta name="description" content="PLOTX Realty - premium plots, villas, commercial and industrial properties in Chennai. From Plot to Perfection.">
 <meta name="theme-color" content="#0A0E1A">
-<title>Plot X Realty | Professional Real Estate Solutions</title>
+<title>PLOTX Realty | Real Estate & Construction</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preconnect" href="https://plotx-dmv2.onrender.com" crossorigin>
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="image" href="assets/logo.webp" type="image/webp">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261010">
+<link rel="stylesheet" href="style.css?v=20261130b">
 </head>
 <body>
 
@@ -23,10 +23,10 @@
   <div class="header-top-row">
     <div class="logo-block">
       <div class="logo-icon" id="headerLogoIcon">
-        <img id="headerLogoImg" src="assets/logo.webp" width="64" height="64" alt="Plot X Realty logo" fetchpriority="high">
+        <img id="headerLogoImg" src="assets/logo.webp" width="64" height="64" alt="PLOTX Realty logo" fetchpriority="high">
         
       </div>
-      <img class="wordmark" src="assets/wordmark-clean.png" alt="Plot X Realty - Professional Real Estate Solutions" height="54">
+      <img class="wordmark" src="assets/wordmark-clean.png" alt="PLOTX Realty - Real Estate & Construction" height="54">
     </div>
     <button class="nav-toggle-btn" id="navToggleBtn" aria-label="Toggle menu">☰</button>
     <button class="user-btn" id="userBtn" aria-label="Open your account"><span id="userLabel">Account</span></button>
@@ -36,23 +36,28 @@
 
   <nav class="main-nav" id="mainNav">
     <button class="nav-drawer-close" id="navDrawerClose" aria-label="Close menu">✕</button>
-    <button class="nav-link active" data-target="home">Property Directory</button>
-    <button class="nav-link" data-target="jv">Joint Venture Center</button>
-    <button class="nav-link" data-target="estimator">Cost Estimators</button>
     <button class="nav-link" data-target="about">About Us</button>
+    <button class="nav-link active" data-target="home">Real-Estate</button>
+    <button class="nav-link" data-target="construction">Construction</button>
+    <button class="nav-link" data-target="jv">Joint Venture</button>
     <button class="nav-link" data-target="reviews">Reviews</button>
-    <button class="dashboard-btn drawer-dashboard-btn" id="dashboardBtn"><span id="dashboardLabel">Dashboard</span></button>
   </nav>
 
-  <button class="enq-btn" id="hdrEnquiry" onclick="openEnquiry('')">Enquiry</button>
+  <button class="enq-btn" id="hdrEnquiry" onclick="openEnquiry('')">Enquiries</button>
 </header>
+
+<div id="floatingAdvertisement" class="floating-advertisement hidden" role="button" tabindex="0" aria-label="Open PLOTX Realty advertisement"></div>
+<div id="advertisementViewer" class="advertisement-viewer hidden" role="dialog" aria-modal="true" aria-label="Advertisement">
+  <button type="button" class="advertisement-back" id="advertisementBack">← Back</button>
+  <div id="advertisementViewerContent" class="advertisement-viewer-content"></div>
+</div>
 
 <!-- ============ HOME / HERO ============ -->
 <section id="home" class="page active">
 
   <div class="hero">
     <div class="hero-left">
-      <span class="pill">PRIME LANDS &amp; STRUCTURES</span>
+      <span class="pill"> plot x Realestate</span>
       <h2 class="hero-title">YOUR TRUSTED <span class="gold">REAL ESTATE</span> PARTNER</h2>
       <p class="hero-desc">We specialize in securing the perfect fit for your real estate vision. Whether buying your dream home, leasing premium commercial corporate setups, industrial hubs, or partnering on premium <b class="gold">Joint Ventures</b>, we ensure absolute transparency.</p>
       <p class="hero-quote">"From Plot to Perfection"</p>
@@ -177,6 +182,38 @@
   </div>
 </section>
 
+<!-- ============ CONSTRUCTION ============ -->
+<section id="construction" class="page">
+  <div class="construction-reference-hero">
+    <img src="assets/construction-reference-banner.jpg" alt="PLOTX Realty construction solutions banner">
+    <div class="construction-reference-hotspots" role="group" aria-label="Choose construction category">
+      <button type="button" class="construction-hotspot" data-construction-filter="Residential" aria-label="View Residential Building"></button>
+      <button type="button" class="construction-hotspot" data-construction-filter="Commercial" aria-label="View Commercial Building"></button>
+      <button type="button" class="construction-hotspot" data-construction-filter="Industrial" aria-label="View Industrial Building"></button>
+    </div>
+  </div>
+  <div class="construction-grid" aria-live="polite">
+    <article class="construction-card" data-construction-category="Residential" hidden>
+      <div class="construction-card-mark">01</div>
+      <h3>Residential Building</h3>
+      <p>Comfortable, thoughtfully planned homes that balance functionality, quality materials and the needs of your family.</p>
+      <ul><li>Individual houses and villas</li><li>Duplex and multi-storey homes</li><li>Renovation and extensions</li><li>Planning and construction coordination</li></ul>
+    </article>
+    <article class="construction-card" data-construction-category="Commercial" hidden>
+      <div class="construction-card-mark">02</div>
+      <h3>Commercial Building</h3>
+      <p>Modern commercial properties planned to create useful, welcoming spaces for businesses and customers.</p>
+      <ul><li>Office buildings and business spaces</li><li>Retail shops and showrooms</li><li>Commercial complexes</li><li>Project planning and execution support</li></ul>
+    </article>
+    <article class="construction-card" data-construction-category="Industrial" hidden>
+      <div class="construction-card-mark">03</div>
+      <h3>Industrial Building</h3>
+      <p>Practical, durable industrial spaces designed to support manufacturing, warehousing, workshops and day-to-day operations.</p>
+      <ul><li>Factories and manufacturing units</li><li>Warehouses and logistics facilities</li><li>Industrial sheds and utility buildings</li><li>Site planning and development support</li></ul>
+    </article>
+  </div>
+</section>
+
 <!-- ============ JOINT VENTURE CENTER ============ -->
 <section id="jv" class="page">
   <div class="jv-banner">
@@ -233,101 +270,23 @@
   </div>
 </section>
 
-<!-- ============ COST ESTIMATORS ============ -->
-<section id="estimator" class="page">
-  <div class="estimator-hero">
-    <h2>PLOT TRANSACTION COST ESTIMATOR</h2>
-    <p>TRANSPARENT CALCULATIONS FROM PLOT TO PERFECTION</p>
-  </div>
-
-  <div class="estimator-grid">
-    <div class="estimator-config">
-      <div class="estimator-config-head">
-        <h3>CONFIGURE PARAMETERS</h3>
-        <button id="resetEstimator">↻ RESET TO MANUAL</button>
-      </div>
-
-      <label class="est-label">AUTO-POPULATE FROM ACTIVE PROPERTY:</label>
-      <select id="autoPopulate">
-        <option value="">Custom Entry (Enter details manually)</option>
-      </select>
-
-      <label class="est-label">PLOT AREA (SQ. FT.) <span id="areaVal" class="est-val">1,200 SQ.FT.</span></label>
-      <input type="range" id="areaRange" min="200" max="20000" value="1200">
-      <input type="number" id="areaNum" value="1200">
-
-      <label class="est-label">BASE RATE (₹ / SQ.FT.) <span id="rateVal" class="est-val">₹1,500 / SQFT</span></label>
-      <input type="range" id="rateRange" min="200" max="15000" value="1500">
-      <input type="number" id="rateNum" value="1500">
-
-      <label class="est-label">DEVELOPMENT &amp; INFRASTRUCTURE QUALITY TIER:</label>
-      <div class="tier-btns" id="tierBtns">
-        <button data-tier="0" data-label="None (Raw Land)">None (Raw Land)</button>
-        <button data-tier="0.15" data-label="Economy">Economy</button>
-        <button data-tier="0.35" class="active" data-label="Standard">Standard</button>
-        <button data-tier="0.6" data-label="Premium">Premium</button>
-      </div>
-    </div>
-
-    <div class="estimator-output">
-      <span class="est-quote-label">ESTIMATED INVESTMENT QUOTE</span>
-      <h3>PLOT X REALTY ESTIMATOR</h3>
-      <p class="ref-id">REFERENCE ID: <span id="refId">PX-1200-1500</span></p>
-
-      <div class="est-row">
-        <div>
-          <b>BASE PLOT COST:</b>
-          <p id="baseCalcDesc">Calculated as: 1,200 sqft @ ₹1,500</p>
-        </div>
-        <span id="baseCost" class="est-amount">₹18,00,000</span>
-      </div>
-
-      <div class="est-row">
-        <div>
-          <b>DEVELOPMENT / LEVELING:</b>
-          <p>Tier quality level: <span id="tierLabel" class="gold">Standard</span></p>
-        </div>
-        <span id="devCost" class="est-amount">₹4,20,000</span>
-      </div>
-
-      <div class="est-row">
-        <div>
-          <b>GOVT. REGISTRATION FEES:</b>
-          <p>Estimated percent rate: 9% of base plot</p>
-        </div>
-        <span id="regCost" class="est-amount">₹1,62,000</span>
-      </div>
-
-      <div class="est-row">
-        <div>
-          <b>UTILITIES CONNECTION:</b>
-          <p>Electricity, water &amp; drainage package</p>
-        </div>
-        <span id="utilCost" class="est-amount">₹75,000</span>
-      </div>
-
-      <div class="est-total">
-        <span>ESTIMATED TOTAL INVESTMENT</span>
-        <span id="totalCost" class="est-amount gold">₹24,57,000</span>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ============ ABOUT US ============ -->
 <section id="about" class="page">
-  <div class="about-hero">
-    <h2>ABOUT <span class="gold">PLOT X REALTY</span></h2>
-    <p>FROM PLOT TO PERFECTION • TRUSTED. TRANSPARENT. PROFESSIONAL.</p>
+  <div class="about-reference-banner">
+    <img src="assets/about-reference-banner.webp" alt="PLOTX Realty — Building Dreams, Creating Value, Shaping the Future; Real Estate, Construction and Property Investment" fetchpriority="high">
+  </div>
+  <div class="about-content-heading">
+    <h2>About <span>PLOTX Realty</span></h2>
+    <p>Your Vision. Our Commitment. Trusted real estate, construction and property investment solutions.</p>
   </div>
 
   <div class="about-grid">
     <div class="about-text">
       <span class="pill-outline">WHO WE ARE</span>
       <h3>Your Trusted Real Estate Partner</h3>
-      <p><b class="gold">Plot X Realty</b> is a professional real estate consultancy committed to helping individuals, families, investors, and businesses make confident property decisions. With a strong presence in <b>Chennai and its surrounding growth corridors</b>, we specialize in identifying high-potential real estate opportunities backed by market knowledge, transparency, and personalized service.</p>
+      <p><b class="gold">PLOTX Realty</b> is a professional real estate consultancy committed to helping individuals, families, investors, and businesses make confident property decisions. With a strong presence in <b>Chennai and its surrounding growth corridors</b>, we specialize in identifying high-potential real estate opportunities backed by market knowledge, transparency, and personalized service.</p>
       <p>Whether you are looking to <b>buy, sell, lease, invest, or develop</b>, our experienced team provides end-to-end assistance to ensure a smooth and hassle-free experience. We deal in <b>residential properties, commercial spaces, industrial properties, and premium land parcels</b>, connecting genuine buyers with verified property owners and developers.</p>
-      <p>At Plot X Realty, we believe that every property is more than just an asset — it's an opportunity to build a better future. Our commitment to integrity, professional ethics, and customer satisfaction has helped us build lasting relationships with clients across various sectors.</p>
+      <p>At PLOTX Realty, we believe that every property is more than just an asset — it's an opportunity to build a better future. Our commitment to integrity, professional ethics, and customer satisfaction has helped us build lasting relationships with clients across various sectors.</p>
 
       <h4 class="about-subhead">Our Services</h4>
       <ul class="about-list">
@@ -342,7 +301,7 @@
         <li>Investment Advisory for NRI &amp; Domestic Clients</li>
       </ul>
 
-      <h4 class="about-subhead">Why Choose Plot X Realty?</h4>
+      <h4 class="about-subhead">Why Choose PLOTX Realty?</h4>
       <ul class="about-list">
         <li>Transparent and ethical business practices</li>
         <li>Verified property listings</li>
@@ -384,6 +343,32 @@
       </div>
     </div>
   </div>
+
+
+  <div class="plotx-about-full">
+    <h2>About Us – PLOTX Realty</h2>
+    <h3>Building Dreams. Creating Value. Shaping the Future.</h3>
+    <p>Welcome to PLOTX Realty, your partner in Real Estate, Construction and Property Investment.</p>
+    <p>At PLOTX Realty, we believe that every property represents an opportunity to build a better future. Our focus is on helping individuals, families, investors and businesses find the right property solutions through quality, transparency and professional service.</p>
+    <p>We are committed to delivering value-driven real estate opportunities, residential and commercial property solutions, and construction services that align with our customers' needs and aspirations.</p>
+    <p>From finding your dream home to exploring property investment opportunities and construction projects, PLOTX Realty aims to make every step of your property journey simple, transparent and rewarding.</p>
+    <h3>Our Vision</h3>
+    <p>To become a trusted and recognised name in the real estate and construction industry by creating valuable property opportunities and building lasting relationships.</p>
+    <h3>Our Mission</h3>
+    <ul><li>To provide reliable real estate and property solutions.</li><li>To offer quality residential and commercial property opportunities.</li><li>To deliver construction solutions with a focus on quality and customer satisfaction.</li><li>To maintain transparency and professionalism in every transaction.</li><li>To build long-term relationships with customers, investors and business partners.</li></ul>
+    <h3>Our Core Services</h3>
+    <h4>1. Real Estate</h4>
+    <ul><li>Residential properties</li><li>Luxury villas and independent houses</li><li>Residential plots and land</li><li>Commercial properties</li><li>Property investment opportunities</li></ul>
+    <h4>2. Construction</h4>
+    <ul><li>Residential construction</li><li>Individual houses and villas</li><li>Commercial construction projects</li><li>Building development solutions</li></ul>
+    <h4>3. Property Investment</h4>
+    <ul><li>Investment property opportunities</li><li>Bulk property sales</li><li>Real estate investment guidance</li><li>Property acquisition support</li></ul>
+    <h3>Why Choose PLOTX Realty?</h3>
+    <ul><li>Customer-focused approach</li><li>Transparent communication</li><li>Property solutions tailored to your requirements</li><li>Commitment to quality</li><li>Professional service and support</li></ul>
+    <h3>Our Commitment</h3>
+    <p>At PLOTX Realty, your vision is our commitment. We strive to create meaningful property opportunities and help turn your real estate dreams into reality.</p>
+    <p class="plotx-about-tagline"><strong>PLOTX Realty – Your Vision. Our Commitment.</strong><br>Live | Invest | Grow</p>
+  </div>
 </section>
 
 
@@ -391,11 +376,11 @@
 <section id="reviews" class="page">
   <div class="reviews-hero">
     <span class="pill-outline">CLIENT EXPERIENCE</span>
-    <h2>WHAT PEOPLE SAY ABOUT <span class="gold">PLOT X REALTY</span></h2>
+    <h2>WHAT PEOPLE SAY ABOUT <span class="gold">PLOTX Realty</span></h2>
     <p>Property guidance, thoughtful service, and support at every step.</p>
   </div>
 
-  <div class="reviews-stats" aria-label="Plot X Realty statistics">
+  <div class="reviews-stats" aria-label="PLOTX Realty statistics">
     <div class="review-stat"><span class="review-stat-number">25+</span><span class="review-stat-label">Projects</span></div>
     <div class="review-stat"><span class="review-stat-number">20+</span><span class="review-stat-label">Happy Clients</span></div>
   </div>
@@ -410,16 +395,16 @@
 
   <div class="reviews-rail" id="reviewsRail" tabindex="0" aria-label="Customer review cards. Drag or swipe horizontally to browse">
     <div class="reviews-track" id="reviewsTrack">
-      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Excellent Property Guidance</h4><p>“Plot X Realty made my property search much easier. The guidance was clear, and the team helped me understand the available options.”</p><span class="review-by">Property Buyer</span></article>
+      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Excellent Property Guidance</h4><p>“PLOTX Realty made my property search much easier. The guidance was clear, and the team helped me understand the available options.”</p><span class="review-by">Property Buyer</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Professional Service</h4><p>“The team was professional and responsive. They explained the property details clearly and answered my questions patiently.”</p><span class="review-by">Home Buyer</span></article>
-      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Good Investment Options</h4><p>“I was looking for a suitable property investment. Plot X Realty helped me explore different options based on my requirements.”</p><span class="review-by">Investor</span></article>
+      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Good Investment Options</h4><p>“I was looking for a suitable property investment. PLOTX Realty helped me explore different options based on my requirements.”</p><span class="review-by">Investor</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Helpful Team</h4><p>“I appreciated the team's friendly approach and willingness to clarify my doubts throughout the property search.”</p><span class="review-by">Property Seeker</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Easy Property Search</h4><p>“The property options were easy to explore. The team listened to my preferences and helped me narrow down my choices.”</p><span class="review-by">Buyer</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Reliable Communication</h4><p>“Communication was straightforward, and my questions were addressed clearly. A professional approach to real-estate assistance.”</p><span class="review-by">Property Client</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Property Selling Support</h4><p>“The team helped me understand the selling process and discuss the next steps for my property. The support was useful.”</p><span class="review-by">Property Seller</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Wide Range of Property Choices</h4><p>“I liked being able to explore different property categories, from residential plots to commercial opportunities.”</p><span class="review-by">Investor</span></article>
       <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>Customer-Focused Approach</h4><p>“My requirements were listened to carefully, and the available options were discussed in a helpful and professional manner.”</p><span class="review-by">Property Buyer</span></article>
-      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>A Professional Real-Estate Experience</h4><p>“Plot X Realty offers a convenient way to explore property opportunities and get assistance with real-estate enquiries.”</p><span class="review-by">Property Seeker</span></article>
+      <article class="review-card"><div class="review-stars" aria-label="5 stars">★★★★★</div><h4>A Professional Real-Estate Experience</h4><p>“PLOTX Realty offers a convenient way to explore property opportunities and get assistance with real-estate enquiries.”</p><span class="review-by">Property Seeker</span></article>
     </div>
   </div>
 </section>
@@ -428,8 +413,8 @@
 <section id="account" class="page">
   <div class="account-wrap"><div class="account-card">
     <div class="account-avatar" id="acInitial">U</div>
-    <h2 id="acName">Your name</h2>
-    <p class="modal-sub">Your Plot X Realty account</p>
+    <h2 id="acName">My Dashboard</h2>
+    <p class="modal-sub">Your PLOTX Realty dashboard</p>
     <div class="account-list">
       <div><span>Name</span><b id="acNameRow"></b></div>
       <div><span>Phone number</span><b id="acPhone"></b></div>
@@ -450,7 +435,7 @@
   <div id="adminLogin" class="admin-login-wrap">
     <div class="admin-login-card">
       <div class="logo-icon lg" id="loginLogoIcon">
-        <img id="loginLogoImg" src="assets/logo.webp" width="64" height="64" alt="Plot X Realty logo">
+        <img id="loginLogoImg" src="assets/logo.webp" width="64" height="64" alt="PLOTX Realty logo">
       </div>
       <h2>Owner Dashboard — Locked</h2>
       <p>Only the owner can open this. Enter the password to continue.</p>
@@ -630,9 +615,14 @@
           <label>Features / Tags (comma separated) *</label>
           <input type="text" id="f_features" placeholder="4 BHK + Lounge, Private Garden, Home Automation" required>
 
-          <label>Property Image</label>
-          <input type="file" id="f_image" accept="image/*">
-          <p class="field-hint">Choose an image from your device — it will be embedded directly into the listing.</p>
+          <label>Property Images (1 to 3) *</label>
+          <input type="file" id="f_image" accept="image/*" multiple hidden>
+          <div class="img-picker" id="imgPicker">
+            <div class="img-picker-grid" id="imgPickerGrid"></div>
+            <button type="button" class="outline-btn" id="imgPickerAdd">＋ Add image</button>
+            <span class="img-picker-count" id="imgPickerCount">0 / 3 selected</span>
+          </div>
+          <p class="field-hint">Add 1, 2 or 3 images (you can pick them one by one or all together). The first image is the cover. With 2 or 3 images the poster slides automatically.</p>
 
           <div class="form-row">
             <div>
@@ -684,17 +674,17 @@
 <div id="enquiryModal" class="modal-overlay hidden">
   <div class="modal-card">
     <button class="modal-close" id="enquiryClose">✕</button>
-    <h3>Send an Enquiry</h3>
+    <h3>Get in Touch</h3>
     <p id="enquiryPropertyLine" class="modal-sub">Regarding: —</p>
 
     <form id="enquiryForm">
-      <label>Your Name *</label>
+      <label>Name *</label>
       <input type="text" id="e_name" placeholder="Full name" required>
 
-      <label>Mobile Number *</label>
+      <label>Phone Number *</label>
       <input type="tel" id="e_mobile" placeholder="10-digit mobile number" required>
 
-      <label>Email</label>
+      <label>Email (Optional)</label>
       <input type="email" id="e_email" placeholder="you@example.com">
 
       <label>Message</label>
@@ -703,7 +693,7 @@
       <input type="hidden" id="e_interest">
       <input type="hidden" id="e_service">
 
-      <button type="submit" class="gold-btn wide">Submit Enquiry</button>
+      <button type="submit" class="gold-btn wide">Submit</button>
     </form>
     <p id="enquirySuccess" class="enquiry-success hidden">Thank you! Our team will contact you shortly.</p>
   </div>
@@ -728,10 +718,10 @@
     <a class="social-link youtube" id="youtubeLink" href="https://youtube.com/@plotxrealtychannel?si=TG_jmT__7yBqa0A6" aria-label="You Tube">You Tube </a>
     <a class="social-link linkedin"id="linkedinLink"href="https://www.linkedin.com/in/plotx-realty?utm_source=share_via&utm_content=profile&utm_medium=member_android"target="_blank" rel="noopener">LinkedIn</a>
   </div>
-  <p>© 2026 Plot X Realty — Professional Real Estate Solutions. "From Plot to Perfection"</p>
-</footer>
+  <p>© 2026 PLOTX Realty — Real Estate & Construction. "From Plot to Perfection"</p>
+<a class="footer-admin-link" href="#" onclick="goTo('admin');return false;">Grow With Us</a></footer>
 
-<script src="script.js?v=20261010" defer></script>
-<script src="auth.js?v=20261010" defer></script>
+<script src="script.js?v=20261130b" defer></script>
+<script src="auth.js?v=20261130b" defer></script>
 </body>
 </html>

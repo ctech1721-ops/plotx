@@ -1,4 +1,5 @@
 import os
+import json
 import re
 import uuid
 import secrets
@@ -54,7 +55,7 @@ if not SECRET_KEY or len(SECRET_KEY) < 32:
 
 app.config["SECRET_KEY"] = SECRET_KEY
 
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 
 app.config["UPLOAD_FOLDER"] = os.path.join(
     BASE_DIR,
@@ -158,6 +159,8 @@ class Poster(db.Model):
     )
     image_url = db.Column(db.Text, nullable=True)
     public_id = db.Column(db.String(255), nullable=True)
+    images_json = db.Column(db.Text, nullable=True)
+    image_public_ids_json = db.Column(db.Text, nullable=True)
 
     def to_dict(self):
         return {
@@ -178,6 +181,7 @@ class Poster(db.Model):
             "image_path": self.image_path,
             "image_url": self.image_url,
             "public_id": self.public_id,
+            "images": (json.loads(self.images_json) if self.images_json else ([self.image_url] if self.image_url else [])),
             "created_at": (
                 self.created_at.isoformat()
                 if self.created_at else None
@@ -701,6 +705,77 @@ def get_settings():
         setting.key: setting.value
         for setting in settings
     })
+
+
+# =========================================================
+# ADMIN / PUBLIC - HOMEPAGE ADVERTISEMENT
+# =========================================================
+@app.route("/api/admin/settings/advertisement", methods=["POST"])
+@token_required
+def admin_save_advertisement(admin):
+    ad_type = (request.form.get("type") or "").strip()
+    uploaded = []
+    try:
+        if ad_type == "images":
+            files = [f for f in request.files.getlist("images") if f and f.filename]
+            if len(files) < 1 or len(files) > 2 or any(not (f.mimetype or "").startswith("image/") for f in files):
+                return jsonify({"error": "Upload 1 or 2 image files (maximum 2)."}), 400
+            for file in files:
+                uploaded.append(cloudinary.uploader.upload(file, folder="plotx/advertisements", resource_type="image"))
+            payload = {"type": "images", "images": [x.get("secure_url") for x in uploaded], "public_ids": [x.get("public_id") for x in uploaded]}
+        elif ad_type == "video":
+            file = request.files.get("video")
+            if not file or not file.filename or not (file.mimetype or "").startswith("video/"):
+                return jsonify({"error": "Upload one video file."}), 400
+            uploaded.append(cloudinary.uploader.upload(file, folder="plotx/advertisements", resource_type="video"))
+            duration = float((uploaded[0] or {}).get("duration") or 0)
+            if duration <= 0 or duration > 60:
+                cloudinary.uploader.destroy(uploaded[0].get("public_id"), resource_type="video")
+                uploaded = []
+                return jsonify({"error": "Video must be 1 minute or shorter."}), 400
+            payload = {"type": "video", "video": uploaded[0].get("secure_url"), "duration": duration, "video_public_id": uploaded[0].get("public_id")}
+        else:
+            return jsonify({"error": "Choose images or video."}), 400
+        setting = SiteSetting.query.filter_by(key="advertisement").first()
+        if setting:
+            try:
+                old_payload = json.loads(setting.value or "{}")
+                if old_payload.get("type") == "video" and old_payload.get("video_public_id"):
+                    cloudinary.uploader.destroy(old_payload["video_public_id"], resource_type="video")
+                elif old_payload.get("type") == "images":
+                    for old_id in old_payload.get("public_ids", []):
+                        cloudinary.uploader.destroy(old_id)
+            except Exception:
+                app.logger.warning("Could not clean up previous advertisement media")
+        else:
+            setting = SiteSetting(key="advertisement")
+            db.session.add(setting)
+        setting.value = json.dumps(payload)
+        db.session.commit()
+        return jsonify({"success": True, "advertisement": payload})
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("ADVERTISEMENT UPLOAD FAILED")
+        return jsonify({"error": "Advertisement upload failed. Please try again."}), 500
+
+@app.route("/api/admin/settings/advertisement", methods=["DELETE"])
+@token_required
+def admin_remove_advertisement(admin):
+    setting = SiteSetting.query.filter_by(key="advertisement").first()
+    if setting:
+        try:
+            payload = json.loads(setting.value or "{}")
+            if payload.get("type") == "video" and payload.get("video_public_id"):
+                cloudinary.uploader.destroy(payload["video_public_id"], resource_type="video")
+            elif payload.get("type") == "images":
+                for public_id in payload.get("public_ids", []):
+                    cloudinary.uploader.destroy(public_id)
+            db.session.delete(setting)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            return jsonify({"error": "Could not remove advertisement."}), 500
+    return jsonify({"success": True})
 
 
 # =========================================================
@@ -1275,76 +1350,68 @@ def admin_login():
 @app.route("/api/admin/posters", methods=["POST"])
 @token_required
 def admin_create_poster(admin):
+    title = request.form.get("title", "").strip() or "PLOTX Property"
+    category = request.form.get("category", "").strip() or "Property"
+    # Accept both the current multi-image field and common legacy field names.
+    image_files = request.files.getlist("images")
+    if not image_files:
+        for field_name in ("image", "poster", "file"):
+            legacy_files = request.files.getlist(field_name)
+            if legacy_files:
+                image_files = legacy_files
+                break
+    image_files = [f for f in image_files if f and f.filename]
+    if len(image_files) < 1 or len(image_files) > 3:
+        return jsonify({"success": False, "error": "Please upload between 1 and 3 property images."}), 400
 
-    title = request.form.get("title", "").strip()
-    category = request.form.get("category", "").strip()
-    image = request.files.get("image")
-
-    if not image:
-        return jsonify({
-            "success": False,
-            "error": "Image is required"
-        }), 400
-
-    if not title:
-        title = "PlotX Property"
-
-    if not category:
-        category = "Property"
-
-    result = None
-
+    uploaded = []
     try:
-        result = cloudinary.uploader.upload(
-            image,
-            folder="plotx/posters"
-        )
-
-       
+        for image in image_files:
+            if not (image.mimetype or "").startswith("image/"):
+                raise ValueError("Only image files are allowed for property listings.")
+        # Upload all 1-3 images at the same time (order is preserved) so it stays fast.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        results = [None] * len(image_files)
+        def _upload(i, f):
+            return i, cloudinary.uploader.upload(f, folder="plotx/posters")
+        first_error = None
+        with ThreadPoolExecutor(max_workers=len(image_files)) as pool:
+            futures = [pool.submit(_upload, i, f) for i, f in enumerate(image_files)]
+            for fut in as_completed(futures):
+                try:
+                    i, res = fut.result()
+                    results[i] = res
+                except Exception as exc:
+                    first_error = first_error or exc
+        uploaded = [r for r in results if r]
+        if first_error:
+            raise first_error
+        urls = [item.get("secure_url") for item in uploaded if item.get("secure_url")]
         poster = Poster(
-            custom_id=request.form.get("custom_id"),
-            title=title,
-            image_url=result.get("secure_url"),
-            public_id=result.get("public_id"),
+            custom_id=request.form.get("custom_id"), title=title,
+            image_url=urls[0] if urls else None,
+            public_id=uploaded[0].get("public_id") if uploaded else None,
+            images_json=json.dumps(urls),
+            image_public_ids_json=json.dumps([item.get("public_id") for item in uploaded if item.get("public_id")]),
             category=category,
-            location=request.form.get("location"),
-            purpose=request.form.get("purpose"),
-            price=request.form.get("price"),
-            area=request.form.get("area"),
-            description=request.form.get("description"),
-            sub_category=request.form.get("sub_category"),
-            features=request.form.get("features"),
-            cleared=request.form.get("cleared"),
+            location=request.form.get("location"), purpose=request.form.get("purpose"),
+            price=request.form.get("price"), area=request.form.get("area"),
+            description=request.form.get("description"), sub_category=request.form.get("sub_category"),
+            features=request.form.get("features"), cleared=request.form.get("cleared"),
             landowner_share=request.form.get("landowner_share") or None,
             developer_share=request.form.get("developer_share") or None
         )
-
         db.session.add(poster)
         db.session.commit()
-
-        return jsonify({
-            "success": True,
-            "poster": poster.to_dict()
-        }), 201
-
+        return jsonify({"success": True, "poster": poster.to_dict()}), 201
     except Exception as e:
         db.session.rollback()
-
-        # Remove uploaded image if database save fails
-        if result and result.get("public_id"):
-            try:
-                cloudinary.uploader.destroy(
-                    result["public_id"]
-                )
-            except Exception as cleanup_error:
-                print("CLOUDINARY CLEANUP ERROR:", cleanup_error)
-
+        for item in uploaded:
+            if item.get("public_id"):
+                try: cloudinary.uploader.destroy(item["public_id"])
+                except Exception: pass
         app.logger.exception("ADMIN POSTER CREATE FAILED")
-
-        return jsonify({
-            "success": False,
-            "error": str(e)
-        }), 500
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 # =========================================================
@@ -1372,20 +1439,18 @@ def admin_delete_poster(
             "error": "Poster not found"
         }), 404
 
-    if poster.public_id:
-
+    public_ids = []
+    try:
+        public_ids = json.loads(poster.image_public_ids_json or "[]")
+    except Exception:
+        public_ids = []
+    if not public_ids and poster.public_id:
+        public_ids = [poster.public_id]
+    for public_id in public_ids:
         try:
-
-            cloudinary.uploader.destroy(
-                poster.public_id
-            )
-
+            cloudinary.uploader.destroy(public_id)
         except Exception as e:
-
-            print(
-                "CLOUDINARY DELETE ERROR:",
-                e
-            )
+            print("CLOUDINARY DELETE ERROR:", e)
 
     db.session.delete(poster)
     db.session.commit()
@@ -1479,11 +1544,14 @@ def admin_logo_locked(admin):
 @token_required
 def admin_banner(admin):
 
-    image = request.files.get(
-        "image"
+    image = (
+        request.files.get("image")
+        or request.files.get("poster")
+        or request.files.get("file")
+        or next(iter(request.files.getlist("images")), None)
     )
 
-    if not image:
+    if not image or not getattr(image, "filename", ""):
 
         return jsonify({
             "error": "Image is required"
@@ -1610,6 +1678,20 @@ with app.app_context():
 
     # -----------------------------------------------------
     # -----------------------------------------------------
+    try:
+        db.session.execute(db.text("ALTER TABLE poster ADD COLUMN IF NOT EXISTS images_json TEXT"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Could not add poster.images_json column")
+
+    try:
+        db.session.execute(db.text("ALTER TABLE poster ADD COLUMN IF NOT EXISTS image_public_ids_json TEXT"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Could not add poster.image_public_ids_json column")
+
     # Make optional site_user fields nullable on older databases.
     # The Get in Touch route creates users without a password, so an
     # older NOT NULL password_hash constraint can cause a database 500.

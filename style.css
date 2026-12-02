@@ -898,3 +898,192 @@ h1,h2,h3,h4{font-weight:600;letter-spacing:0}
   .review-card p { font-size: .84rem; line-height: 1.55; }
   .review-by { margin-top: 12px; padding-top: 10px; font-size: .72rem; }
 }
+
+
+/* PLOTX requested construction, about and advertisement additions */
+.construction-hero { max-width: 1100px; margin: 42px auto 28px; padding: 34px 28px; text-align: center; }
+.construction-hero h2 { font-size: clamp(28px,4vw,44px); margin: 14px 0; }
+.construction-hero p { max-width: 760px; margin: 0 auto; line-height: 1.75; color: var(--muted,#aeb6c7); }
+.construction-grid { width: min(1180px, calc(100% - 36px)); margin: 0 auto 64px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; }
+.construction-card { padding: 28px; border: 1px solid rgba(212,175,91,.25); border-radius: 18px; background: linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018)); box-shadow: 0 14px 36px rgba(0,0,0,.16); }
+.construction-card-mark { color: #d6b56b; font-size: 13px; letter-spacing: .16em; font-weight: 800; }
+.construction-card h3 { margin: 18px 0 12px; font-size: 22px; }
+.construction-card p,.construction-card li { line-height: 1.7; color: var(--muted,#aeb6c7); }
+.construction-card ul { padding-left: 20px; margin: 18px 0 0; }
+.plotx-about-full { max-width: 1000px; margin: 38px auto 64px; padding: 34px; border: 1px solid rgba(212,175,91,.2); border-radius: 18px; background: rgba(255,255,255,.025); }
+.plotx-about-full h2 { margin: 0 0 12px; font-size: 30px; }
+.plotx-about-full h3 { margin: 25px 0 9px; color: #d6b56b; font-size: 20px; }
+.plotx-about-full h4 { margin: 16px 0 8px; }
+.plotx-about-full p,.plotx-about-full li { line-height: 1.75; color: var(--muted,#aeb6c7); }
+.plotx-about-full ul { padding-left: 22px; }
+.plotx-about-tagline { margin-top: 25px; font-size: 18px; color: #f2d28b !important; }
+.footer-admin-link { display:inline-block; margin:10px 12px; padding:0; border:0; background:none; color:rgba(255,255,255,.55); font-size:12px; font-weight:400; line-height:1.4; text-decoration:none; cursor:pointer; }
+.footer-admin-link:hover { color:#d6b56b; text-decoration:underline; }
+.listing-carousel { position: relative; overflow: hidden; touch-action: pan-y; }
+.listing-carousel-image { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .25s ease; }
+.listing-carousel-count { position: absolute; right: 12px; bottom: 12px; z-index: 3; padding: 5px 9px; border-radius: 20px; color: #fff; background: rgba(0,0,0,.65); font-size: 11px; }
+.floating-advertisement { position:fixed; z-index:9500; right:12px; top:44%; width:94px; border:1px solid rgba(220,184,106,.65); border-radius:10px; padding:4px; background:#101827; box-shadow:0 8px 22px rgba(0,0,0,.28); cursor:pointer; }
+.floating-advertisement.hidden { display:none; }
+.floating-ad-label,.floating-ad-open { display:block; text-align:center; color:#f0d28e; font-size:10px; font-weight:800; letter-spacing:.08em; padding:3px 0 6px; }
+.floating-ad-open { padding:6px 0 2px; color:#fff; font-weight:600; letter-spacing:0; }
+.floating-ad-media { width:100%; aspect-ratio: 3/4; overflow:hidden; border-radius:7px; background:#070b12; }
+.floating-ad-media img,.floating-ad-media video { width:100%; height:100%; object-fit:cover; display:block; }
+.advertisement-viewer { position:fixed; inset:0; z-index:3000; background:rgba(0,0,0,.96); display:flex; align-items:center; justify-content:center; padding:65px 18px 20px; }
+.advertisement-viewer.hidden { display:none; }
+.advertisement-back { position:fixed; z-index:3100; top:calc(14px + env(safe-area-inset-top)); left:calc(14px + env(safe-area-inset-left)); border:1px solid rgba(255,255,255,.3); color:#fff; background:#1a2433; border-radius:24px; padding:10px 18px; font-weight:700; cursor:pointer; box-shadow:0 5px 18px rgba(0,0,0,.35); }
+.advertisement-viewer-content { width:min(92vw,1000px); height:min(82vh,850px); display:flex; justify-content:center; align-items:center; position:relative; }
+.advertisement-viewer-content img,.advertisement-viewer-content video { max-width:100%; max-height:100%; width:100%; height:100%; object-fit:contain; }
+.ad-image-controls { position:absolute; bottom:12px; display:flex; gap:18px; align-items:center; color:white; background:rgba(0,0,0,.7); padding:8px 14px; border-radius:25px; }
+.ad-image-controls button { color:white; background:transparent; border:0; font-size:26px; cursor:pointer; }
+.ad-admin-preview { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.ad-admin-preview img { width:110px; height:110px; object-fit:cover; border-radius:9px; }
+@media(max-width:800px) {
+  .construction-grid { grid-template-columns:1fr; width:calc(100% - 28px); }
+  .construction-card { padding:22px; }
+  .plotx-about-full { margin:24px 14px 42px; padding:22px 18px; }
+  .floating-advertisement { right:7px; top:auto; bottom:92px; width:78px; padding:4px; }
+  .floating-ad-label,.floating-ad-open { font-size:8px; }
+  .floating-ad-media { aspect-ratio:3/4; }
+}
+
+body.ad-viewer-open { overflow:hidden; }
+
+
+/* PLOTX visual refinements */
+.about-services-banner {
+  position:relative; isolation:isolate; overflow:hidden;
+  width:min(1180px,calc(100% - 40px)); min-height:260px;
+  margin:28px auto 42px; padding:38px 44px; border-radius:22px;
+  display:flex; align-items:center; justify-content:space-between;
+  background:linear-gradient(112deg,#101a2c 0%,#172b3c 52%,#293c4a 100%);
+  border:1px solid rgba(216,180,105,.55);
+  box-shadow:0 20px 48px rgba(0,0,0,.22);
+}
+.about-services-copy { position:relative; z-index:2; max-width:620px; }
+.about-banner-kicker { color:#d8b66e; font-size:11px; font-weight:800; letter-spacing:.19em; }
+.about-services-copy h3 { color:#fff; font-size:clamp(30px,4vw,48px); margin:14px 0 10px; }
+.about-services-copy h3 span { color:#d8b66e; }
+.about-services-copy p { max-width:560px; color:#d3d9df; line-height:1.7; margin:0; }
+.about-banner-tags { display:flex; gap:10px; flex-wrap:wrap; margin-top:22px; }
+.about-banner-tags span { border:1px solid rgba(216,182,110,.55); color:#f2d89f; border-radius:30px; padding:8px 14px; font-size:10px; font-weight:800; letter-spacing:.12em; }
+.about-banner-art { position:absolute; right:4%; bottom:0; width:38%; height:88%; opacity:.9; }
+.banner-building { position:absolute; bottom:18px; width:22%; border:1px solid rgba(238,210,151,.75); background:repeating-linear-gradient(90deg,transparent 0 13px,rgba(238,210,151,.42) 14px 16px),repeating-linear-gradient(0deg,#30485a 0 22px,#d5b16b 23px 25px); box-shadow:0 0 28px rgba(216,180,105,.12); }
+.banner-building-one { height:64%; left:20%; }
+.banner-building-two { height:88%; left:46%; width:25%; background:repeating-linear-gradient(90deg,transparent 0 15px,rgba(238,210,151,.42) 16px 18px),repeating-linear-gradient(0deg,#24394a 0 25px,#d5b16b 26px 28px); }
+.banner-crane { position:absolute; right:4%; top:8%; width:3px; height:78%; background:#d8b66e; }
+.banner-crane:before { content:""; position:absolute; top:0; right:-65px; width:130px; height:3px; background:#d8b66e; }
+.banner-ground { position:absolute; bottom:16px; left:4%; right:0; height:2px; background:#d8b66e; }
+.construction-filter { width:min(1180px,calc(100% - 36px)); margin:0 auto 26px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+.construction-filter-btn { border:1px solid #c8a45d; border-radius:30px; padding:12px 20px; color:#e7d2a1; background:#172333; font-weight:800; cursor:pointer; transition:.2s ease; }
+.construction-filter-btn:hover,.construction-filter-btn.active { background:#d4b16b; color:#14202d; box-shadow:0 8px 22px rgba(0,0,0,.18); }
+.construction-card[hidden] { display:none !important; }
+.floating-advertisement { width:164px; right:18px; padding:7px; border-radius:13px; }
+.floating-ad-label,.floating-ad-open { font-size:11px; }
+.floating-ad-media { aspect-ratio:4/5; }
+@media(max-width:800px) {
+ .about-services-banner { width:calc(100% - 28px); min-height:250px; padding:28px 22px; }
+ .about-banner-art { right:-8%; width:55%; opacity:.35; }
+ .about-services-copy { max-width:100%; }
+ .construction-filter { width:calc(100% - 28px); }
+ .construction-filter-btn { flex:1 1 100%; }
+ .floating-advertisement { width:116px; right:8px; bottom:92px; top:auto; }
+}
+
+
+/* About Us: use the supplied PLOTX reference artwork as the page banner. */
+.about-reference-banner { width:100%; margin:0; overflow:hidden; background:#071d40; border-bottom:3px solid var(--gold-d); }
+.about-reference-banner img { display:block; width:100%; height:auto; max-height:760px; object-fit:cover; object-position:center; }
+.about-content-heading { text-align:center; padding:38px 20px 12px; }
+.about-content-heading h2 { margin:0 0 10px; color:var(--gold); font-family:var(--font-d); font-size:clamp(1.8rem,3.4vw,2.7rem); }
+.about-content-heading h2 span { color:var(--gold-d); }
+.about-content-heading p { max-width:760px; margin:0 auto; color:var(--muted,#aeb6c7); line-height:1.7; }
+@media(max-width:640px) { .about-reference-banner img { min-height:220px; object-fit:cover; object-position:center; } .about-content-heading { padding:28px 18px 8px; } }
+
+
+/* Construction page: match the supplied reference banner without changing shared navigation or other pages. */
+#construction .construction-reference-hero {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #087fd8;
+}
+#construction .construction-reference-hero > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#construction .construction-reference-hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#construction .construction-hotspot {
+  position: absolute;
+  top: 46.6%;
+  height: 7.7%;
+  border: 0;
+  border-radius: 40px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  outline-offset: 3px;
+}
+#construction .construction-hotspot:nth-child(1) { left: 27.6%; width: 13.3%; }
+#construction .construction-hotspot:nth-child(2) { left: 42.1%; width: 14.4%; }
+#construction .construction-hotspot:nth-child(3) { left: 57.7%; width: 13.4%; }
+#construction .construction-hotspot:focus-visible {
+  outline: 3px solid #f4cf70;
+  background: rgba(255,255,255,.12);
+}
+#construction .construction-grid {
+  width: min(900px, calc(100% - 36px));
+  margin: 28px auto 64px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#construction .construction-card {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+}
+#construction .construction-card[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  #construction .construction-reference-hero { overflow-x: hidden; }
+  #construction .construction-hotspot { min-width: 0; }
+  #construction .construction-grid { width: calc(100% - 28px); margin-top: 18px; }
+}
+
+/* The reference banner already contains its advertisement panel. */
+body:has(#construction.active) #floatingAdvertisement { display: none !important; }
+
+/* ---------- MULTI IMAGE PICKER (admin upload form) ---------- */
+.img-picker{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.img-picker-grid{display:flex;gap:10px;flex-wrap:wrap}
+.img-picker-item{position:relative;width:92px;height:92px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--line)}
+.img-picker-item img{width:100%;height:100%;object-fit:cover;display:block}
+.img-picker-item .img-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+.img-picker-item .img-cover{position:absolute;left:4px;bottom:4px;padding:2px 7px;border-radius:10px;background:rgba(0,0,0,.72);color:#fff;font-size:10px}
+.img-picker-count{font-size:.85rem;color:var(--muted)}
+.img-picker-busy{opacity:.6;pointer-events:none}
+
+/* Multi-image listing carousel controls */
+.listing-carousel-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:34px;height:34px;border:1px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(5,18,40,.72);color:#fff;font-size:26px;line-height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.listing-carousel-arrow.prev{left:10px}.listing-carousel-arrow.next{right:10px}
+.listing-carousel-arrow:hover{background:#b58a32;color:#07152d}
+.listing-carousel-count{pointer-events:none}
+
+
+/* User-requested: enlarge the PRIME LANDS & STRUCTURES hero label */
+#home .hero-left > .pill {
+  font-size: 1rem !important;
+  letter-spacing: .18em !important;
+  padding: 9px 20px !important;
+  line-height: 1.35;
+}
+@media (max-width: 600px) {
+  #home .hero-left > .pill {
+    font-size: .82rem !important;
+    letter-spacing: .12em !important;
+    padding: 8px 14px !important;
+  }
+}

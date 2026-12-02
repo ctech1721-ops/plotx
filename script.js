@@ -26,9 +26,12 @@ try{ localStorage.removeItem("px_admin_token"); }catch(e){}   // wipe tokens sav
 const LEADS_CACHE_KEY = "px_leads_cache"; // only used to avoid re-fetching leads every click
 const DEFAULT_BANNER = "assets/home-banner.jpg";
 const FALLBACK_CARD_IMG = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=700&q=65";
+// Safety stubs: these helpers are called in several places but are not defined in this build;
+// without them the page init stops with a ReferenceError after the first listing refresh.
+if (typeof window.refreshAutoPopulate !== "function") window.refreshAutoPopulate = function(){};
 const LISTINGS_CACHE_KEY = "px_listings_cache_v1";
-const LISTING_POLL_MS = 45000;
-const SETTINGS_POLL_MS = 90000;
+const LISTING_POLL_MS = 120000;
+const SETTINGS_POLL_MS = 180000;
 
 /* Cloudinary can resize + compress on the fly. A 4000px phone photo becomes a
    ~60 KB image sized for the screen, so cards and property pages open fast. */
@@ -43,7 +46,7 @@ function optimizeImg(url, w){
 // Turns a relative "/uploads/xxx.jpg" path from the API into a full URL.
 function resolveAssetUrl(path) {
   if (!path) return null;
-  if (path.startsWith("http") || path.startsWith("data:")) return path;
+  if (path.startsWith("http") || path.startsWith("data:") || path.startsWith("blob:")) return path;
   return `${API_BASE}${path}`;
 }
 
@@ -77,12 +80,32 @@ function authHeader() {
 
 /* ---------- NAVIGATION ---------- */
 function goTo(target){
-  if(target !== "admin" && adminSession.t){ adminSession.removeItem(); }   // leaving dashboard = locked
+  // Keep the dashboard UI in sync with the in-memory admin token.
+  // Leaving the dashboard clears the token AND immediately hides the
+  // dashboard, so a stale unlocked form cannot submit without auth.
+  if(target !== "admin"){
+    if(adminSession.t) adminSession.removeItem(AUTH_KEY);
+    if(typeof showAdminView === "function") void showAdminView();
+  }
+
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   document.getElementById(target).classList.add("active");
+
+  // Keep the floating advertisement visible while navigating between every page,
+  // including Construction. The ad remains a single shared site-wide element.
+  const siteWideAd = document.getElementById("floatingAdvertisement");
+  if (siteWideAd) {
+    siteWideAd.classList.remove("hidden");
+    siteWideAd.style.setProperty("display", "block", "important");
+  }
   document.querySelectorAll(".nav-link").forEach(n => n.classList.remove("active"));
   const navBtn = document.querySelector(`.nav-link[data-target="${target}"]`);
   if(navBtn) navBtn.classList.add("active");
+
+  // Re-check authorization every time the dashboard is opened.
+  if(target === "admin" && typeof showAdminView === "function"){
+    void showAdminView();
+  }
   window.scrollTo({top:0, behavior:"smooth"});
 }
 
@@ -114,10 +137,7 @@ navToggleBtn.addEventListener("click", openMobileNav);
 navDrawerClose.addEventListener("click", closeMobileNav);
 navDrawerBackdrop.addEventListener("click", closeMobileNav);
 
-document.getElementById("dashboardBtn").addEventListener("click", ()=>{
-  goTo("admin");
-  closeMobileNav();
-});
+// Dashboard is reachable through the small footer Admin Login link; no public nav button. 
 
 document.querySelectorAll(".purpose-btn").forEach(btn=>{
   btn.addEventListener("click", async ()=>{
@@ -255,10 +275,11 @@ function buildCard(item){
         ? "RENTAL VALUE:"
         : "FINANCIAL MATRIX:");
 
-  const imagePath = item.image || item.image_url || item.image_path || "";
-  const img = imagePath && imagePath.trim()
-    ? optimizeImg(resolveAssetUrl(imagePath), 700)
-    : FALLBACK_CARD_IMG;
+  const itemImages = Array.isArray(item.images) && item.images.length
+    ? item.images
+    : [item.image || item.image_url || item.image_path || ""].filter(Boolean);
+  const cardImages = itemImages.map(path => optimizeImg(/^data:|^blob:|^https?:/i.test(String(path)) ? path : resolveAssetUrl(path), 700));
+  const img = cardImages[0] || FALLBACK_CARD_IMG;
 
   const price = String(item.price || item.price_range || "0");
   const description = item.description || "";
@@ -266,8 +287,9 @@ function buildCard(item){
  
 return `
   <div class="listing-card" data-id="${item.id}" tabindex="0" role="button" aria-label="View details for ${escapeHtml(item.title)}">
-    <div class="listing-img-wrap">
-      <img src="${img}" alt="${escapeHtml(item.title)}" width="700" height="480" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CARD_IMG}'">
+    <div class="listing-img-wrap listing-carousel" data-images="${escapeHtml(JSON.stringify(cardImages))}">
+      <img class="listing-carousel-image" src="${img}" alt="${escapeHtml(item.title)}" width="700" height="480" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${FALLBACK_CARD_IMG}'">
+      ${cardImages.length > 1 ? `<button type="button" class="listing-carousel-arrow prev" aria-label="Previous image">‹</button><button type="button" class="listing-carousel-arrow next" aria-label="Next image">›</button><span class="listing-carousel-count">1 / ${cardImages.length}</span>` : ""}
       <span class="badge-purpose ${badgeClass(item.purpose)}">${(item.purpose || "").toUpperCase()}</span>
       <span class="badge-cat">${item.category || ""}</span>
       <span class="badge-id">ID: ${item.id}</span>
@@ -332,10 +354,11 @@ console.log("MODAL CONTENT:", document.getElementById("listingDetailsContent"));
 
   // Visitors can open property details without signing in.
 
-const imagePath = item.image || item.image_url || item.image_path || "";
-const img = imagePath && imagePath.trim()
-  ? optimizeImg(resolveAssetUrl(imagePath), 1100)
-  : DEFAULT_BANNER;
+const imageList = Array.isArray(item.images) && item.images.length
+  ? item.images
+  : [item.image || item.image_url || item.image_path || ""].filter(Boolean);
+const detailImages = imageList.map(path => optimizeImg(resolveAssetUrl(path), 1100));
+const img = detailImages[0] || DEFAULT_BANNER;
   
 const price = String(item.price ?? item.price_range ?? item.priceRange ?? "0");
 
@@ -360,8 +383,9 @@ const subcategory = item.sub_category || item.subcategory || "";
 
 
   document.getElementById("listingDetailsContent").innerHTML = `
-    <div class="details-image-wrap">
-      <img src="${img}" alt="${escapeHtml(item.title)}" decoding="async" onerror="this.onerror=null;this.src='${DEFAULT_BANNER}'">
+    <div class="details-image-wrap listing-carousel" data-images="${escapeHtml(JSON.stringify(detailImages))}">
+      <img class="listing-carousel-image" src="${img}" alt="${escapeHtml(item.title)}" decoding="async" onerror="this.onerror=null;this.src='${DEFAULT_BANNER}'">
+      ${detailImages.length > 1 ? `<button type="button" class="listing-carousel-arrow prev" aria-label="Previous image">‹</button><button type="button" class="listing-carousel-arrow next" aria-label="Next image">›</button><span class="listing-carousel-count">1 / ${detailImages.length}</span>` : ""}
       <span class="details-purpose">${escapeHtml((item.purpose || "").toUpperCase())}</span>
     </div>
     <div class="details-body">
@@ -383,6 +407,7 @@ const subcategory = item.sub_category || item.subcategory || "";
       </div>
     </div>`;
   document.getElementById("listingDetailsModal").classList.remove("hidden");
+  initPropertyCarousels(document.getElementById("listingDetailsModal"));
   document.body.classList.add("modal-open");
 }
 
@@ -446,7 +471,8 @@ initListingDetailsModal();
 function escapeHtml(str){
   const d = document.createElement("div");
   d.innerText = str || "";
-  return d.innerHTML;
+  // innerHTML does not escape quotes; do it so values are safe inside HTML attributes (e.g. data-images JSON).
+  return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 /* ---------- RENDER DIRECTORY ---------- */
@@ -514,89 +540,6 @@ document.getElementById("jvCalcBtn").addEventListener("click", ()=>{
 });
 
 /* ======================================================
-   COST ESTIMATOR (unchanged — pure client-side math)
-====================================================== */
-const areaRange = document.getElementById("areaRange");
-const areaNum = document.getElementById("areaNum");
-const rateRange = document.getElementById("rateRange");
-const rateNum = document.getElementById("rateNum");
-let currentTier = 0.35;
-let currentTierLabel = "Standard";
-
-function formatINR(num){
-  return Math.round(num).toLocaleString("en-IN");
-}
-
-function recalcEstimator(){
-  const area = parseFloat(areaNum.value) || 0;
-  const rate = parseFloat(rateNum.value) || 0;
-
-  document.getElementById("areaVal").textContent = `${area.toLocaleString("en-IN")} SQ.FT.`;
-  document.getElementById("rateVal").textContent = `₹${rate.toLocaleString("en-IN")} / SQFT`;
-
-  const base = area * rate;
-  const dev = base * currentTier;
-  const reg = base * 0.09;
-  const util = 75000;
-  const total = base + dev + reg + util;
-
-  document.getElementById("baseCalcDesc").textContent = `Calculated as: ${area.toLocaleString("en-IN")} sqft @ ₹${rate.toLocaleString("en-IN")}`;
-  document.getElementById("baseCost").textContent = `₹${formatINR(base)}`;
-  document.getElementById("devCost").textContent = `₹${formatINR(dev)}`;
-  document.getElementById("tierLabel").textContent = currentTierLabel;
-  document.getElementById("regCost").textContent = `₹${formatINR(reg)}`;
-  document.getElementById("utilCost").textContent = `₹${formatINR(util)}`;
-  document.getElementById("totalCost").textContent = `₹${formatINR(total)}`;
-  document.getElementById("refId").textContent = `PX-${area}-${rate}`;
-}
-
-areaRange.addEventListener("input", ()=>{ areaNum.value = areaRange.value; recalcEstimator(); });
-areaNum.addEventListener("input", ()=>{ areaRange.value = areaNum.value; recalcEstimator(); });
-rateRange.addEventListener("input", ()=>{ rateNum.value = rateRange.value; recalcEstimator(); });
-rateNum.addEventListener("input", ()=>{ rateRange.value = rateNum.value; recalcEstimator(); });
-
-document.querySelectorAll("#tierBtns button").forEach(btn=>{
-  btn.addEventListener("click", ()=>{
-    document.querySelectorAll("#tierBtns button").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    currentTier = parseFloat(btn.dataset.tier);
-    currentTierLabel = btn.dataset.label;
-    recalcEstimator();
-  });
-});
-
-document.getElementById("resetEstimator").addEventListener("click", ()=>{
-  areaNum.value = 1200; areaRange.value = 1200;
-  rateNum.value = 1500; rateRange.value = 1500;
-  document.querySelectorAll("#tierBtns button").forEach(b=>b.classList.remove("active"));
-  document.querySelector('#tierBtns button[data-label="Standard"]').classList.add("active");
-  currentTier = 0.35; currentTierLabel = "Standard";
-  recalcEstimator();
-});
-
-function refreshAutoPopulate(){
-  const select = document.getElementById("autoPopulate");
-  select.innerHTML = `<option value="">Custom Entry (Enter details manually)</option>`;
-  getAllListings().forEach(item=>{
-    const opt = document.createElement("option");
-    opt.value = item.id;
-    opt.textContent = `${item.title} (${item.area} sqft)`;
-    select.appendChild(opt);
-  });
-}
-document.getElementById("autoPopulate").addEventListener("change", (e)=>{
-  if(!e.target.value) return;
-  const item = getAllListings().find(l=>l.id === e.target.value);
-  if(!item) return;
-  const area = parseFloat(item.area) || 1200;
-  const priceNum = parseFloat((item.price+"").replace(/[^\d]/g,"")) || 0;
-  const rate = priceNum && area ? Math.round(priceNum/area) : 1500;
-  areaNum.value = area; areaRange.value = Math.min(area,20000);
-  rateNum.value = rate; rateRange.value = Math.min(rate,15000);
-  recalcEstimator();
-});
-
-/* ======================================================
    ENQUIRY MODAL — now posts leads to the API
 ====================================================== */
 function openEnquiry(listingId){
@@ -627,20 +570,47 @@ document.getElementById("enquiryModal").addEventListener("click", (e)=>{
 
 document.getElementById("enquiryForm").addEventListener("submit", async (e)=>{
   e.preventDefault();
-  const lead = {
-    name: document.getElementById("e_name").value.trim(),
-    email: document.getElementById("e_email").value.trim(),
-    mobile: document.getElementById("e_mobile").value.trim(),
-    interest: document.getElementById("e_interest").value || "General Enquiry",
-    service: document.getElementById("e_service").value || "General",
-    message: document.getElementById("e_message").value.trim(),
-    context: document.getElementById("e_message").value.trim()
-  };
-
+  const name = document.getElementById("e_name").value.trim();
+  const mobile = document.getElementById("e_mobile").value.trim();
+  const email = document.getElementById("e_email").value.trim();
   const submitBtn = e.target.querySelector('button[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
 
   try {
+    // Owner shortcut requested for the Get in Touch form. Authentication is
+    // still verified by the backend against the existing admin password hash.
+    if (name.toLowerCase() === "plotx" && mobile === "plotx2024") {
+      const loginResponse = await fetch(`${API_BASE}/api/admin/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("adminUser").value.trim() || "admin",
+          password: mobile
+        })
+      });
+      const loginData = await loginResponse.json().catch(() => ({}));
+      if (!loginResponse.ok || !loginData.token) {
+        throw new Error(loginData.error || "Dashboard login failed. Please check the owner password configured on the server.");
+      }
+      adminSession.setItem(AUTH_KEY, loginData.token);
+      e.target.reset();
+      closeEnquiry();
+      goTo("admin");
+      await showAdminView();
+      resetIdleLock();
+      return;
+    }
+
+    const lead = {
+      name,
+      email,
+      mobile,
+      interest: document.getElementById("e_interest").value || "General Enquiry",
+      service: document.getElementById("e_service").value || "General",
+      message: document.getElementById("e_message").value.trim(),
+      context: document.getElementById("e_message").value.trim()
+    };
+
     const res = await fetch(`${API_BASE}/api/leads`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -654,7 +624,7 @@ document.getElementById("enquiryForm").addEventListener("submit", async (e)=>{
     setTimeout(closeEnquiry, 1800);
   } catch (err) {
     console.error(err);
-    alert("Sorry, something went wrong submitting your enquiry. Please try again or call us directly.");
+    alert(err.message || "Sorry, something went wrong submitting your enquiry. Please try again or call us directly.");
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -713,7 +683,8 @@ async function showAdminView(){
   if(isLoggedIn()){
     document.getElementById("adminLogin").classList.add("hidden");
     document.getElementById("adminDashboard").classList.remove("hidden");
-    document.getElementById("dashboardLabel").textContent = "Dashboard";
+    const dashboardLabel = document.getElementById("dashboardLabel");
+    if (dashboardLabel) dashboardLabel.textContent = "Dashboard";
     renderManageList();
     await Promise.all([renderLeads(), renderUsers()]);
     await updateAdminStats();
@@ -947,16 +918,80 @@ formFields.forEach(id=>{
 
 let draftImageBase64 = "";
 let draftImageFile = null;
-document.getElementById("f_image").addEventListener("change", (e)=>{
-  const file = e.target.files[0];
-  draftImageFile = file || null;
-  if(!file) { draftImageBase64 = ""; updatePreview(); return; }
-  const reader = new FileReader();
-  reader.onload = ()=>{
-    draftImageBase64 = reader.result; // used only for the live preview card
-    updatePreview();
-  };
-  reader.readAsDataURL(file);
+let draftImageFiles = [];     // compressed File objects that will be uploaded (max 3)
+let draftImagePreviews = [];  // blob: URLs used for the live preview
+const MAX_PROPERTY_IMAGES = 3;
+
+// Shrinks big phone photos (e.g. 6 MB) to ~300 KB so 3 images upload fast and never time out.
+async function compressImage(file, maxSide = 1800, quality = 0.86){
+  try{
+    if(!file.type.startsWith("image/") || file.type === "image/gif") return file;
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    if (bmp.close) bmp.close();
+    const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
+    if(!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {type:"image/jpeg"});
+  }catch(_){ return file; }
+}
+
+function syncDraftImages(){
+  draftImageFile = draftImageFiles[0] || null;
+  draftImageBase64 = draftImagePreviews[0] || "";
+  const grid = document.getElementById("imgPickerGrid");
+  const count = document.getElementById("imgPickerCount");
+  const addBtn = document.getElementById("imgPickerAdd");
+  if(grid){
+    grid.innerHTML = draftImagePreviews.map((src,i)=>`
+      <div class="img-picker-item">
+        <img src="${src}" alt="Selected image ${i+1}">
+        <button type="button" class="img-remove" data-i="${i}" aria-label="Remove image ${i+1}">×</button>
+        ${i===0 ? '<span class="img-cover">Cover</span>' : ""}
+      </div>`).join("");
+  }
+  if(count) count.textContent = `${draftImageFiles.length} / ${MAX_PROPERTY_IMAGES} selected`;
+  if(addBtn) addBtn.disabled = draftImageFiles.length >= MAX_PROPERTY_IMAGES;
+  updatePreview();
+}
+
+function resetDraftImages(){
+  draftImagePreviews.forEach(u => { try{ URL.revokeObjectURL(u); }catch(_){} });
+  draftImageFiles = []; draftImagePreviews = [];
+  syncDraftImages();
+}
+
+document.getElementById("imgPickerAdd").addEventListener("click", ()=> document.getElementById("f_image").click());
+document.getElementById("imgPickerGrid").addEventListener("click", e=>{
+  const btn = e.target.closest(".img-remove");
+  if(!btn) return;
+  const i = Number(btn.dataset.i);
+  try{ URL.revokeObjectURL(draftImagePreviews[i]); }catch(_){}
+  draftImageFiles.splice(i,1); draftImagePreviews.splice(i,1);
+  syncDraftImages();
+});
+document.getElementById("f_image").addEventListener("change", async (e)=>{
+  const picked = Array.from(e.target.files || []);
+  e.target.value = "";   // lets the same file be chosen again later
+  if(!picked.length) return;
+  if(picked.some(f => !f.type.startsWith("image/"))){ alert("Please choose image files only."); return; }
+  const room = MAX_PROPERTY_IMAGES - draftImageFiles.length;
+  if(picked.length > room){
+    alert(`Maximum ${MAX_PROPERTY_IMAGES} images allowed. Only the first ${room} new image(s) were added.`);
+  }
+  const picker = document.getElementById("imgPicker");
+  picker.classList.add("img-picker-busy");
+  try{
+    for(const file of picked.slice(0, Math.max(room,0))){
+      const small = await compressImage(file);
+      draftImageFiles.push(small);
+      draftImagePreviews.push(URL.createObjectURL(small));
+    }
+  } finally { picker.classList.remove("img-picker-busy"); }
+  syncDraftImages();
 });
 
 function buildDraftItem(){
@@ -971,6 +1006,7 @@ function buildDraftItem(){
     description: document.getElementById("f_desc").value || "Property description will appear here...",
     features: (document.getElementById("f_features").value || "").split(",").map(s=>s.trim()).filter(Boolean),
     image: draftImageBase64,
+    images: draftImagePreviews,
     cleared: document.getElementById("f_cleared").value,
     subcategory: document.getElementById("f_subcategory").value,
     landownerShare: document.getElementById("f_landownerShare").value,
@@ -992,6 +1028,11 @@ function updatePreview() {
 
 document.getElementById("listingForm").addEventListener("submit", async (e)=>{
   e.preventDefault();
+  if (draftImageFiles.length < 1 || draftImageFiles.length > 3) {
+    alert("Please upload at least 1 and no more than 3 property images before publishing.");
+    document.getElementById("f_image").focus();
+    return;
+  }
   if(!document.getElementById("f_id").value || document.getElementById("f_id").value === "preview-id") generateNextId();
 
   const fd = new FormData();
@@ -1008,39 +1049,68 @@ document.getElementById("listingForm").addEventListener("submit", async (e)=>{
   fd.append("cleared", document.getElementById("f_cleared").value);
   fd.append("landowner_share", document.getElementById("f_landownerShare").value);
   fd.append("developer_share", document.getElementById("f_developerShare").value);
-  if (draftImageFile) fd.append("image", draftImageFile);
+  // Send every selected property image.
+  // Current backend supports request.files.getlist("images").
+  // Also send the first image as "image" for compatibility with older backend copies.
+  const propertyImages = draftImageFiles.length
+    ? draftImageFiles
+    : (draftImageFile ? [draftImageFile] : []);
+
+  propertyImages.forEach(file => {
+    fd.append("images", file, file.name);
+  });
+  // Also send the cover image under the legacy singular field name.
+  // New backends use "images"; older deployments may only read "image".
+  if (propertyImages[0]) {
+    fd.append("image", propertyImages[0], propertyImages[0].name);
+  }
 
   const submitBtn = e.target.querySelector('button[type="submit"]');
   if (submitBtn) submitBtn.disabled = true;
 
   try {
+    // Never submit a protected upload from a stale/locked dashboard view.
+    if (!isLoggedIn()) {
+      await logoutAndShowLogin();
+      const loginError = document.getElementById("loginError");
+      if (loginError) loginError.textContent = "Please log in to the owner dashboard before uploading a property.";
+      return;
+    }
+
     const res = await fetch(`${API_BASE}/api/admin/posters`, {
       method: "POST",
       headers: authHeader(), // do NOT set Content-Type manually — browser sets the multipart boundary
       body: fd
     });
+    const uploadResult = await res.json().catch(() => ({}));
     if (res.status === 401) { logoutAndShowLogin(); return; }
-    if (!res.ok) throw new Error("Upload failed");
+    if (!res.ok || uploadResult.success === false) {
+      throw new Error(uploadResult.error || `Upload failed (HTTP ${res.status}). Please check the image files and try again.`);
+    }
 
+    // The server confirmed the upload. Mark it successful before refreshing
+    // the dashboard, so a later refresh error is not misreported as upload failure.
     e.target.reset();
-    draftImageBase64 = "";
-    draftImageFile = null;
+    resetDraftImages();
     document.getElementById("jvRatioRow").classList.add("hidden");
     document.getElementById("priceLabel").textContent = "Price (₹) *";
+    alert("Poster uploaded successfully!");
 
-    await res.json();
-    await fetchListings();
-    generateNextId();
-    updatePreview();
-    await renderManageList();
-    renderDirectory();
-    refreshAutoPopulate();
-    await updateAdminStats();
-
-    alert("Poster uploaded! It's now live on the Property Directory.");
+    try {
+      await fetchListings();
+      generateNextId();
+      updatePreview();
+      await renderManageList();
+      renderDirectory();
+      refreshAutoPopulate();
+      await updateAdminStats();
+    } catch (refreshError) {
+      console.error("Poster was uploaded, but the dashboard refresh failed:", refreshError);
+      alert("Your poster was uploaded successfully, but the page could not refresh the latest listings. Please reload the page.");
+    }
   } catch (err) {
-    console.error(err);
-    alert("Sorry, the upload failed. Please check your connection and try again.");
+    console.error("PROPERTY POST FAILED:", err);
+    alert(`Upload failed: ${err && err.message ? err.message : "Could not contact the server. Please check your connection and try again."}`);
   } finally {
     if (submitBtn) submitBtn.disabled = false;
   }
@@ -1102,7 +1172,7 @@ async function liveRefreshListings(){
   try{
     if(document.visibilityState !== "visible") return;
     const fresh = await fetchListings();
-    const signature = JSON.stringify(fresh.map(x => [x.id, x.created_at, x.image || x.image_url || x.image_path, x.title, x.price]));
+    const signature = JSON.stringify(fresh.map(x => [x.id, x.created_at, (x.images||[]).join("|") || x.image || x.image_url || x.image_path, x.title, x.price]));
     if(signature !== lastListingsSignature){
       lastListingsSignature = signature;
       renderDirectory();
@@ -1156,8 +1226,8 @@ document.addEventListener("DOMContentLoaded", async ()=>{
   // 2) fetch listings + settings in parallel instead of one after the other
   fetchSiteSettings();
   await refreshAndRenderDirectory();
-  lastListingsSignature = JSON.stringify(cachedListings.map(x => [x.id, x.created_at, x.image || x.image_url || x.image_path, x.title, x.price]));
-  recalcEstimator();
+  lastListingsSignature = JSON.stringify(cachedListings.map(x => [x.id, x.created_at, (x.images||[]).join("|") || x.image || x.image_url || x.image_path, x.title, x.price]));
+  if (typeof recalcEstimator === "function") recalcEstimator();
   refreshAutoPopulate();
   lastSettingsSignature = JSON.stringify(siteSettingsCache);
   await showAdminView();
@@ -1309,4 +1379,145 @@ function resetIdleLock(){
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
+})();
+
+
+/* ---------- PROPERTY IMAGE CAROUSELS (3 images, auto + swipe) ---------- */
+function initPropertyCarousels(root = document) {
+  root.querySelectorAll(".listing-carousel").forEach(wrap => {
+    if (wrap.dataset.carouselReady === "1") return;
+    let images = [];
+    try { images = JSON.parse(wrap.dataset.images || "[]"); } catch (_) {}
+    if (!Array.isArray(images) || images.length < 2) return;
+    const img = wrap.querySelector(".listing-carousel-image");
+    const count = wrap.querySelector(".listing-carousel-count");
+    if (!img) return;
+    wrap.dataset.carouselReady = "1";
+    let index = 0, startX = 0, startY = 0, moved = false;
+    const show = next => {
+      index = (next + images.length) % images.length;
+      img.style.opacity = "0.35";
+      const nextImage = new Image();
+      nextImage.onload = () => { img.src = images[index]; img.style.opacity = "1"; };
+      nextImage.onerror = () => { img.src = images[index]; img.style.opacity = "1"; };
+      nextImage.src = images[index];
+      if (count) count.textContent = `${index + 1} / ${images.length}`;
+    };
+    wrap.querySelector(".listing-carousel-arrow.prev")?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); show(index - 1); });
+    wrap.querySelector(".listing-carousel-arrow.next")?.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); show(index + 1); });
+    const timer = setInterval(() => {
+      if (!wrap.isConnected) { clearInterval(timer); return; }
+      if (!document.hidden) show(index + 1);
+    }, 3000);
+    wrap.addEventListener("pointerdown", e => { startX=e.clientX; startY=e.clientY; moved=false; });
+    wrap.addEventListener("pointerup", e => {
+      const dx=e.clientX-startX, dy=e.clientY-startY;
+      if (Math.abs(dx)>35 && Math.abs(dx)>Math.abs(dy)) { moved=true; show(index + (dx<0?1:-1)); }
+    });
+    wrap.addEventListener("click", e => {
+      if (moved) { e.preventDefault(); e.stopPropagation(); moved=false; }
+    }, true);
+  });
+}
+const carouselObserver = new MutationObserver(() => initPropertyCarousels());
+if (document.body) carouselObserver.observe(document.body, {childList:true,subtree:true});
+initPropertyCarousels();
+
+/* ---------- HOMEPAGE FLOATING ADVERTISEMENT ---------- */
+(function initHomepageAdvertisement() {
+  const mini = document.getElementById("floatingAdvertisement");
+  const viewer = document.getElementById("advertisementViewer");
+  const viewerContent = document.getElementById("advertisementViewerContent");
+  const back = document.getElementById("advertisementBack");
+  if (!mini || !viewer || !viewerContent || !back) return;
+  const currentAd = {
+    type: "images",
+    images: [
+      "assets/advertisement-villa.jpg",
+      "assets/advertisement-apartments.jpg",
+      "assets/advertisement-plots.jpg"
+    ]
+  };
+  let adIndex = 0, adTimer = null;
+  function renderAd(target, full) {
+    adIndex = (adIndex + currentAd.images.length) % currentAd.images.length;
+    target.innerHTML = `<img src="${currentAd.images[adIndex]}" alt="PLOTX Realty property advertisement" loading="${full ? "eager" : "lazy"}" decoding="async">`;
+    if (full && currentAd.images.length > 1) {
+      const nav = document.createElement("div");
+      nav.className = "ad-image-controls";
+      nav.innerHTML = `<button type="button" aria-label="Previous image">‹</button><span>${adIndex+1} / ${currentAd.images.length}</span><button type="button" aria-label="Next image">›</button>`;
+      nav.children[0].addEventListener("click", () => { adIndex=(adIndex+currentAd.images.length-1)%currentAd.images.length; renderAd(viewerContent,true); });
+      nav.children[2].addEventListener("click", () => { adIndex=(adIndex+1)%currentAd.images.length; renderAd(viewerContent,true); });
+      target.appendChild(nav);
+    }
+  }
+  function openAd() {
+    renderAd(viewerContent, true);
+    viewer.classList.remove("hidden");
+    document.body.classList.add("ad-viewer-open");
+  }
+  function closeAd() {
+    viewer.classList.add("hidden");
+    viewerContent.innerHTML = "";
+    document.body.classList.remove("ad-viewer-open");
+  }
+  mini.classList.remove("hidden");
+  mini.style.setProperty("display", "block", "important");
+  mini.innerHTML = `<span class="floating-ad-label">Advertisement</span><div class="floating-ad-media"></div><span class="floating-ad-open">Tap to view</span>`;
+  renderAd(mini.querySelector(".floating-ad-media"), false);
+  mini.onclick = openAd;
+  back.addEventListener("click", closeAd);
+  viewer.addEventListener("click", e => { if (e.target === viewer) closeAd(); });
+  mini.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openAd(); } });
+  let swipeStartX = 0, swipeStartY = 0;
+  viewerContent.addEventListener("pointerdown", e => { swipeStartX=e.clientX; swipeStartY=e.clientY; }, {passive:true});
+  viewerContent.addEventListener("pointerup", e => {
+    const dx=e.clientX-swipeStartX, dy=e.clientY-swipeStartY;
+    if (Math.abs(dx)>45 && Math.abs(dx)>Math.abs(dy)) {
+      adIndex=(adIndex+(dx<0?1:-1)+currentAd.images.length)%currentAd.images.length;
+      renderAd(viewerContent,true);
+    }
+  }, {passive:true});
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !viewer.classList.contains("hidden")) closeAd(); });
+  adTimer=setInterval(() => { if (viewer.classList.contains("hidden")) { adIndex=(adIndex+1)%currentAd.images.length; renderAd(mini.querySelector(".floating-ad-media"),false); } }, 5000);
+})();
+
+
+
+/* ---------- CONSTRUCTION CATEGORY FILTER ---------- */
+(function initConstructionFilters() {
+  const constructionPage = document.getElementById("construction");
+  if (!constructionPage) return;
+
+  const buttons = constructionPage.querySelectorAll("[data-construction-filter]");
+  const cards = constructionPage.querySelectorAll("[data-construction-category]");
+  if (!buttons.length || !cards.length) return;
+
+  function showCategory(category, scrollToCard = false) {
+    buttons.forEach(button => {
+      const selected = button.dataset.constructionFilter === category;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+
+    let selectedCard = null;
+    cards.forEach(card => {
+      const selected = card.dataset.constructionCategory === category;
+      card.hidden = !selected;
+      if (selected) selectedCard = card;
+    });
+
+    if (scrollToCard && selectedCard) {
+      selectedCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      showCategory(button.dataset.constructionFilter, true);
+    });
+  });
+
+  // Show Residential Building first when the Construction page opens.
+  showCategory("Residential");
 })();
